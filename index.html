@@ -337,19 +337,22 @@ function buildData(raw) {
 
   const etapes = ['session_start','view_item','add_to_cart','begin_checkout','add_shipping_info','add_payment_info','purchase'];
   const etapeLabels = ['Session start','Vue produit','Ajout panier','Checkout','Livraison','Moyen de paiement','Achat'];
-  const tauxNames = [null, 'Vue Produit', 'Ajout Panier', 'Valider le Panier', 'Livraison', 'Moyen de Paiement', 'Success'];
-  const tauxAchatNames = [null, 'Vue Produit', 'Ajout Panier', 'Valider le Panier', null, null, 'Achat'];
+  // Taux names per step — used for checkout funnel
+  const tauxCheckout = [null, 'Vue Produit', 'Ajout Panier', 'Valider le Panier', 'Livraison', 'Moyen de Paiement', 'Success'];
+  // Taux names for achat funnel — last step is "Achat" not "Success"
+  const tauxAchat = [null, 'Vue Produit', 'Ajout Panier', 'Valider le Panier', 'Livraison', 'Moyen de Paiement', 'Achat'];
 
-  function buildParcours(period, varLabel, indices) {
+  function buildParcours(period, varLabel, indices, tauxMap) {
     return indices.map((idx, i) => {
       const e = etapes[idx];
+      const tn = tauxMap[idx];
       return {
         label: etapeLabels[idx],
         u: v(`Utilisateurs Actifs ${e} ${period} N`),
         u1: v(`Utilisateurs Actifs ${e} ${period} N-1`),
-        t: i > 0 ? v(`Taux de Passage ${tauxNames[idx]} ${period} N`) : null,
-        t1: i > 0 ? v(`Taux de Passage ${tauxNames[idx]} ${period} N-1`) : null,
-        tv: i > 0 ? v(`Variations Taux de Passage ${tauxNames[idx]} ${varLabel}`) : null
+        t: i > 0 && tn ? v(`Taux de Passage ${tn} ${period} N`) : null,
+        t1: i > 0 && tn ? v(`Taux de Passage ${tn} ${period} N-1`) : null,
+        tv: i > 0 && tn ? v(`Variations Taux de Passage ${tn} ${varLabel}`) : null
       };
     });
   }
@@ -403,12 +406,12 @@ function buildData(raw) {
     },
     parcours: {
       achat: {
-        s7j: buildParcours('S7j', '7 derniers jours', [0,1,2,3,6]),
-        mois: buildParcours('Mois', 'Mois en cours', [0,1,2,3,6])
+        s7j: buildParcours('S7j', '7 derniers jours', [0,1,2,3,6], tauxAchat),
+        mois: buildParcours('Mois', 'Mois en cours', [0,1,2,3,6], tauxAchat)
       },
       checkout: {
-        s7j: buildParcours('S7j', '7 derniers jours', [3,4,5,6]),
-        mois: buildParcours('Mois', 'Mois en cours', [3,4,5,6])
+        s7j: buildParcours('S7j', '7 derniers jours', [3,4,5,6], tauxCheckout),
+        mois: buildParcours('Mois', 'Mois en cours', [3,4,5,6], tauxCheckout)
       }
     },
     insights: {
