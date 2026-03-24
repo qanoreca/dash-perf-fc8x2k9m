@@ -140,12 +140,18 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text);
 .badge.flat { color: var(--amber); background: var(--amber-bg); }
 .badge.na { color: var(--text-muted); background: var(--bg); }
 
+/* INSIGHT BOX */
+.insight-box { display: flex; align-items: flex-start; gap: 10px; background: var(--accent-light); border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; padding: 14px 18px; margin-bottom: 20px; font-size: 13.5px; color: var(--text); line-height: 1.5; }
+.insight-box .insight-icon { flex-shrink: 0; font-size: 15px; margin-top: 1px; }
+
 /* TABLES */
 .table-container { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 24px; }
 .table-header { padding: 14px 20px; font-size: 14px; font-weight: 600; border-bottom: 1px solid var(--border-light); background: var(--bg); }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; padding: 9px 16px; font-size: 10.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border-light); }
 th.r { text-align: right; }
+th.sortable { cursor: pointer; user-select: none; transition: color 0.2s; }
+th.sortable:hover { color: var(--accent); }
 td { padding: 10px 16px; font-size: 13px; border-bottom: 1px solid var(--border-light); }
 td.r { text-align: right; font-family: var(--font-mono); font-size: 12.5px; }
 tr:last-child td { border-bottom: none; }
@@ -213,6 +219,7 @@ td .canal-name { font-weight: 500; }
 
   <!-- SYNTHESE -->
   <div class="tab-panel active" id="tab-synthese" style="display:none">
+    <div class="insight-box" id="insight-synthese-box" style="display:none"><span class="insight-icon">☕</span><span id="insight-synthese"></span></div>
     <div class="period-toggle">
       <button class="period-btn active" data-period="s7j" onclick="toggle(this,'synthese')">7 derniers jours</button>
       <button class="period-btn" data-period="mois" onclick="toggle(this,'synthese')">Mois en cours</button>
@@ -223,6 +230,7 @@ td .canal-name { font-weight: 500; }
 
   <!-- CANAUX -->
   <div class="tab-panel" id="tab-canaux">
+    <div class="insight-box" id="insight-canaux-box" style="display:none"><span class="insight-icon">🔍</span><span id="insight-canaux"></span></div>
     <div class="period-toggle">
       <button class="period-btn active" data-period="s7j" onclick="toggle(this,'canaux')">7 derniers jours</button>
       <button class="period-btn" data-period="mois" onclick="toggle(this,'canaux')">Mois en cours</button>
@@ -232,6 +240,7 @@ td .canal-name { font-weight: 500; }
 
   <!-- FUNNEL ACHAT -->
   <div class="tab-panel" id="tab-funnel-achat">
+    <div class="insight-box" id="insight-funnel-achat-box" style="display:none"><span class="insight-icon">🛒</span><span id="insight-funnel-achat"></span></div>
     <div class="period-toggle">
       <button class="period-btn active" data-period="s7j" onclick="toggle(this,'funnel-achat')">7 derniers jours</button>
       <button class="period-btn" data-period="mois" onclick="toggle(this,'funnel-achat')">Mois en cours</button>
@@ -241,6 +250,7 @@ td .canal-name { font-weight: 500; }
 
   <!-- FUNNEL CHECKOUT -->
   <div class="tab-panel" id="tab-funnel-checkout">
+    <div class="insight-box" id="insight-funnel-checkout-box" style="display:none"><span class="insight-icon">💳</span><span id="insight-funnel-checkout"></span></div>
     <div class="period-toggle">
       <button class="period-btn active" data-period="s7j" onclick="toggle(this,'funnel-checkout')">7 derniers jours</button>
       <button class="period-btn" data-period="mois" onclick="toggle(this,'funnel-checkout')">Mois en cours</button>
@@ -400,6 +410,12 @@ function buildData(raw) {
         s7j: buildParcours('S7j', '7 derniers jours', [3,4,5,6]),
         mois: buildParcours('Mois', 'Mois en cours', [3,4,5,6])
       }
+    },
+    insights: {
+      synthese: g('Insight Synthèse'),
+      canaux: g('Insight Canaux'),
+      'funnel-achat': g('Insight Funnel Achat'),
+      'funnel-checkout': g('Insight Funnel Checkout')
     }
   };
 }
@@ -451,6 +467,22 @@ function renderAll() {
   renderCanaux();
   renderFunnel('achat', "Entonnoir d'achat");
   renderFunnel('checkout', "Entonnoir checkout");
+  renderInsights();
+}
+
+function renderInsights() {
+  const tabs = ['synthese', 'canaux', 'funnel-achat', 'funnel-checkout'];
+  tabs.forEach(tab => {
+    const text = D.insights?.[tab];
+    const box = document.getElementById(`insight-${tab}-box`);
+    const span = document.getElementById(`insight-${tab}`);
+    if (text && text.trim()) {
+      span.textContent = text;
+      box.style.display = 'flex';
+    } else {
+      box.style.display = 'none';
+    }
+  });
 }
 
 function renderSynthese() {
@@ -474,16 +506,69 @@ function renderSynthese() {
 }
 
 function renderCanaux() {
-  ['s7j', 'mois'].forEach(p => {
-    const rows = D.canaux[p].map(c => `<tr>
+  const sortState = { s7j: { key: null, asc: false }, mois: { key: null, asc: false } };
+
+  function buildRows(p, sortKey, asc) {
+    const data = [...D.canaux[p]];
+    if (sortKey) {
+      data.sort((a, b) => {
+        const va = a[sortKey] ?? -Infinity;
+        const vb = b[sortKey] ?? -Infinity;
+        return asc ? va - vb : vb - va;
+      });
+    }
+    return data.map(c => `<tr>
       <td><span class="canal-name">${c.n}</span></td>
       <td class="r">${fmt(c.sess,'int')}</td><td class="r" style="color:var(--text-muted)">${fmt(c.sess1,'int')}</td><td class="r">${bdg(c.sv)}</td>
       <td class="r">${fmt(c.tr,'int')}</td><td class="r" style="color:var(--text-muted)">${fmt(c.tr1,'int')}</td><td class="r">${bdg(c.tv)}</td>
       <td class="r">${fmt(c.tc,'pct')}</td><td class="r" style="color:var(--text-muted)">${fmt(c.tc1,'pct')}</td><td class="r">${bdg(c.tcv)}</td>
     </tr>`).join('');
+  }
+
+  const cols = [
+    { label: 'Canal', key: null },
+    { label: 'Sess. N', key: 'sess' },
+    { label: 'Sess. N-1', key: 'sess1' },
+    { label: 'Var.', key: 'sv' },
+    { label: 'Trans. N', key: 'tr' },
+    { label: 'Trans. N-1', key: 'tr1' },
+    { label: 'Var.', key: 'tv' },
+    { label: 'Tx Conv N', key: 'tc' },
+    { label: 'Tx Conv N-1', key: 'tc1' },
+    { label: 'Var.', key: 'tcv' }
+  ];
+
+  function render(p) {
+    const st = sortState[p];
+    const rows = buildRows(p, st.key, st.asc);
+    const ths = cols.map(c => {
+      const isActive = st.key === c.key && c.key !== null;
+      const arrow = isActive ? (st.asc ? ' ↑' : ' ↓') : '';
+      const sortable = c.key ? 'sortable' : '';
+      const cls = c.key ? 'r' : '';
+      return `<th class="${cls} ${sortable}" data-sort="${c.key || ''}" data-period="${p}">${c.label}${arrow}</th>`;
+    }).join('');
+
     document.getElementById(`canaux-${p}`).innerHTML = `<div class="table-container"><div class="table-header">Performance par canal — ${p==='s7j'?'7 derniers jours':'Mois en cours'}</div>
-      <table><thead><tr><th>Canal</th><th class="r">Sess. N</th><th class="r">Sess. N-1</th><th class="r">Var.</th><th class="r">Trans. N</th><th class="r">Trans. N-1</th><th class="r">Var.</th><th class="r">Tx Conv N</th><th class="r">Tx Conv N-1</th><th class="r">Var.</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  });
+      <table><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table></div>`;
+
+    // Attach sort listeners
+    document.querySelectorAll(`[data-period="${p}"].sortable`).forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (st.key === key) {
+          st.asc = !st.asc;
+        } else {
+          st.key = key;
+          st.asc = false;
+        }
+        render(p);
+      });
+    });
+  }
+
+  render('s7j');
+  render('mois');
 }
 
 function renderFunnel(type, title) {
