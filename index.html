@@ -285,14 +285,18 @@ function parseCSV(text) {
 }
 
 function pv(raw) {
-  // Parse value: handles "4 900 €", "18%", "-11 pts", "#DIV/0!", plain numbers
+  // Parse value: handles "4 900 €", "0,33%", "-18%", "-11 pts", "#DIV/0!", plain numbers
   if (!raw || raw === '#DIV/0!' || raw === '#N/A' || raw === 'N/A' || raw === '—') return null;
   let s = String(raw).trim();
   const isPts = s.includes('pts');
   const isPct = s.includes('%');
   const isEur = s.includes('€');
-  s = s.replace(/[€%,\s]/g, '').replace('pts', '').replace(/\u00a0/g, '').replace(',', '.');
-  // Handle french decimal comma that might remain
+  // First replace decimal comma with dot, BEFORE stripping other characters
+  s = s.replace(',', '.');
+  // Now strip units and non-breaking spaces
+  s = s.replace(/[€%\s]/g, '').replace('pts', '').replace(/\u00a0/g, '');
+  // Remove thousand separators (spaces already gone, but dots used as thousands in some formats)
+  // "4 900" is already "4900" after space removal
   const n = parseFloat(s);
   if (isNaN(n)) return null;
   if (isPct) return n / 100;
