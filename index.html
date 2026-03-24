@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Dashboard E-commerce</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Karla:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #FAF9F7;
+  --bg-warm: #F5F0EB;
+  --surface: #FFFFFF;
+  --border: #E8E4DE;
+  --border-light: #F0ECE6;
+  --text: #2D2A26;
+  --text-secondary: #8A8279;
+  --text-muted: #B5AEA4;
+  --accent: #C96442;
+  --accent-light: #F5E6DF;
+  --accent-subtle: rgba(201,100,66,0.08);
+  --green: #3D8B5E;
+  --green-bg: #EDF5F0;
+  --red: #C44E3D;
+  --red-bg: #FAEDEB;
+  --amber: #B8860B;
+  --amber-bg: #FDF6E3;
+  --radius: 10px;
+  --shadow-sm: 0 1px 3px rgba(45,42,38,0.04), 0 1px 2px rgba(45,42,38,0.03);
+  --shadow: 0 4px 16px rgba(45,42,38,0.06), 0 1px 3px rgba(45,42,38,0.04);
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-body: 'Karla', -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+
+/* HEADER */
+.header { padding: 36px 48px 28px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.header-inner { max-width: 1280px; margin: 0 auto; }
+.header-top { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 6px; flex-wrap: wrap; gap: 12px; }
+.site-name { font-family: var(--font-display); font-size: 32px; font-weight: 400; letter-spacing: -0.3px; }
+.site-name em { font-style: italic; color: var(--accent); }
+.header-meta { display: flex; align-items: center; gap: 12px; }
+.date-badge { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); background: var(--bg); padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border); letter-spacing: 0.3px; }
+.header-sub { font-size: 14px; color: var(--text-muted); }
+
+/* SITE SELECTOR */
+.site-selector {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 32px 7px 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A8279' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.site-selector:hover { border-color: var(--accent); }
+.site-selector:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-subtle); }
+
+/* LOADING */
+.loading-overlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 20px;
+  color: var(--text-muted);
+  font-size: 14px;
+  gap: 10px;
+}
+.spinner {
+  width: 18px; height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.error-msg {
+  background: var(--red-bg);
+  border: 1px solid var(--red);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  color: var(--red);
+  font-size: 13px;
+  margin: 20px 0;
+}
+
+/* TABS */
+.tabs-wrapper { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+.tabs { display: flex; max-width: 1280px; margin: 0 auto; padding: 0 48px; overflow-x: auto; }
+.tab { padding: 13px 22px; font-size: 13px; font-weight: 500; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.25s; white-space: nowrap; user-select: none; letter-spacing: 0.2px; }
+.tab:hover { color: var(--text-secondary); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* CONTENT */
+.content { max-width: 1280px; margin: 0 auto; padding: 32px 48px 64px; }
+.tab-panel { display: none; animation: fadeUp 0.35s ease; }
+.tab-panel.active { display: block; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* PERIOD TOGGLE */
+.period-toggle { display: inline-flex; background: var(--bg-warm); border-radius: 8px; padding: 3px; margin-bottom: 28px; }
+.period-btn { padding: 7px 18px; font-size: 13px; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; border: none; background: transparent; font-family: var(--font-body); border-radius: 6px; }
+.period-btn.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+.period-btn:hover:not(.active) { color: var(--text); }
+
+/* SECTION TITLE */
+.section-title { font-family: var(--font-display); font-size: 20px; font-weight: 400; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border-light); }
+
+/* KPI CARDS */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 36px; }
+.kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; transition: all 0.2s; position: relative; }
+.kpi-card:hover { box-shadow: var(--shadow); }
+.kpi-card .accent-line { position: absolute; top: 0; left: 12px; right: 12px; height: 2px; border-radius: 0 0 2px 2px; opacity: 0.7; }
+.kpi-card.positive .accent-line { background: var(--green); }
+.kpi-card.negative .accent-line { background: var(--red); }
+.kpi-card.neutral .accent-line { background: var(--text-muted); opacity: 0.3; }
+.kpi-label { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+.kpi-value { font-family: var(--font-mono); font-size: 28px; font-weight: 500; color: var(--text); margin-bottom: 14px; letter-spacing: -0.5px; }
+.kpi-comparisons { display: flex; flex-direction: column; gap: 5px; }
+.kpi-comp { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+.kpi-comp-label { color: var(--text-muted); }
+
+/* BADGES */
+.badge { font-family: var(--font-mono); font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 4px; letter-spacing: 0.2px; }
+.badge.up { color: var(--green); background: var(--green-bg); }
+.badge.down { color: var(--red); background: var(--red-bg); }
+.badge.flat { color: var(--amber); background: var(--amber-bg); }
+.badge.na { color: var(--text-muted); background: var(--bg); }
+
+/* TABLES */
+.table-container { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 24px; }
+.table-header { padding: 14px 20px; font-size: 14px; font-weight: 600; border-bottom: 1px solid var(--border-light); background: var(--bg); }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 9px 16px; font-size: 10.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border-light); }
+th.r { text-align: right; }
+td { padding: 10px 16px; font-size: 13px; border-bottom: 1px solid var(--border-light); }
+td.r { text-align: right; font-family: var(--font-mono); font-size: 12.5px; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--accent-subtle); }
+td .canal-name { font-weight: 500; }
+
+/* FUNNEL */
+.funnel-container { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+.funnel-title { font-family: var(--font-display); font-size: 18px; margin-bottom: 8px; }
+.funnel-legend { display: flex; gap: 20px; margin-bottom: 24px; font-size: 12px; color: var(--text-secondary); }
+.legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.funnel-step { display: flex; align-items: center; gap: 16px; margin-bottom: 4px; }
+.funnel-step-label { width: 140px; font-size: 13px; font-weight: 500; flex-shrink: 0; }
+.funnel-bar-wrap { flex: 1; height: 32px; background: var(--bg-warm); border-radius: 6px; position: relative; overflow: hidden; }
+.funnel-bar { height: 100%; border-radius: 6px; transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+.funnel-bar.current { background: var(--accent); opacity: 0.75; }
+.funnel-bar-ghost { position: absolute; top: 0; height: 100%; border-right: 2px dashed var(--text-muted); opacity: 0.3; }
+.funnel-step-stats { width: 240px; flex-shrink: 0; display: flex; gap: 10px; align-items: center; font-family: var(--font-mono); font-size: 12px; }
+.funnel-step-stats .muted { color: var(--text-muted); }
+.funnel-arrow { margin-left: 156px; padding: 2px 0; font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); }
+
+/* RESPONSIVE */
+@media (max-width: 860px) {
+  .header, .content { padding-left: 24px; padding-right: 24px; }
+  .tabs { padding: 0 24px; }
+  .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi-value { font-size: 22px; }
+  .funnel-step { flex-wrap: wrap; }
+  .funnel-step-label, .funnel-step-stats { width: 100%; }
+  .funnel-arrow { margin-left: 0; }
+}
+@media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } .site-name { font-size: 24px; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="site-name">Dashboard <em id="siteName">—</em></div>
+      <div class="header-meta">
+        <select class="site-selector" id="siteSelect" onchange="loadSite(this.value)">
+          <option value="">Choisir un site…</option>
+        </select>
+        <div class="date-badge" id="dateBadge">—</div>
+      </div>
+    </div>
+    <div class="header-sub">Performance e-commerce — données en temps réel</div>
+  </div>
+</div>
+
+<div class="tabs-wrapper">
+  <div class="tabs">
+    <div class="tab active" data-tab="synthese">Synthèse</div>
+    <div class="tab" data-tab="canaux">Canaux d'acquisition</div>
+    <div class="tab" data-tab="funnel-achat">Entonnoir d'achat</div>
+    <div class="tab" data-tab="funnel-checkout">Entonnoir checkout</div>
+  </div>
+</div>
+
+<div class="content" id="mainContent">
+  <div class="loading-overlay" id="initialMsg">
+    <span>← Sélectionnez un site pour afficher les données</span>
+  </div>
+
+  <!-- SYNTHESE -->
+  <div class="tab-panel active" id="tab-synthese" style="display:none">
+    <div class="period-toggle">
+      <button class="period-btn active" data-period="s7j" onclick="toggle(this,'synthese')">7 derniers jours</button>
+      <button class="period-btn" data-period="mois" onclick="toggle(this,'synthese')">Mois en cours</button>
+    </div>
+    <div id="synthese-s7j"><div class="section-title">Résultats business</div><div class="kpi-grid" id="biz-s7j"></div><div class="section-title">KPIs digitaux</div><div class="kpi-grid" id="dig-s7j"></div></div>
+    <div id="synthese-mois" style="display:none"><div class="section-title">Résultats business</div><div class="kpi-grid" id="biz-mois"></div><div class="section-title">KPIs digitaux</div><div class="kpi-grid" id="dig-mois"></div></div>
+  </div>
+
+  <!-- CANAUX -->
+  <div class="tab-panel" id="tab-canaux">
+    <div class="period-toggle">
+      <button class="period-btn active" data-period="s7j" onclick="toggle(this,'canaux')">7 derniers jours</button>
+      <button class="period-btn" data-period="mois" onclick="toggle(this,'canaux')">Mois en cours</button>
+    </div>
+    <div id="canaux-s7j"></div><div id="canaux-mois" style="display:none"></div>
+  </div>
+
+  <!-- FUNNEL ACHAT -->
+  <div class="tab-panel" id="tab-funnel-achat">
+    <div class="period-toggle">
+      <button class="period-btn active" data-period="s7j" onclick="toggle(this,'funnel-achat')">7 derniers jours</button>
+      <button class="period-btn" data-period="mois" onclick="toggle(this,'funnel-achat')">Mois en cours</button>
+    </div>
+    <div id="funnel-achat-s7j"></div><div id="funnel-achat-mois" style="display:none"></div>
+  </div>
+
+  <!-- FUNNEL CHECKOUT -->
+  <div class="tab-panel" id="tab-funnel-checkout">
+    <div class="period-toggle">
+      <button class="period-btn active" data-period="s7j" onclick="toggle(this,'funnel-checkout')">7 derniers jours</button>
+      <button class="period-btn" data-period="mois" onclick="toggle(this,'funnel-checkout')">Mois en cours</button>
+    </div>
+    <div id="funnel-checkout-s7j"></div><div id="funnel-checkout-mois" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+// =====================================================
+// CONFIG — à modifier avec tes valeurs
+// =====================================================
+// URL de base de ton Google Sheet publié (tout sauf le gid)
+const SHEET_BASE_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQBarYd7SDamjCoHqFyejJPwhrqtFXsQTSIhu8khGVLPM2DWmDk4aqG3S3BbfcIDm4NY5nP15o9V-8N/pub';
+
+// Map : nom affiché → gid de l'onglet
+// Pour trouver le gid : regarde l'URL quand tu publies chaque onglet → gid=XXXXXX
+const SITES = {
+  'Footcenter': '745263306',
+  'Rugby Shop': '891766693',
+  // Ajoute tes sites ici : 'Nom Onglet': 'gid',
+};
+
+// =====================================================
+// CSV FETCH & PARSE
+// =====================================================
+function csvUrl(gid) {
+  return `${SHEET_BASE_URL}?gid=${gid}&single=true&output=csv`;
+}
+
+function parseCSV(text) {
+  const lines = text.split('\n');
+  const data = {};
+  for (const line of lines) {
+    const sep = line.indexOf(',');
+    if (sep === -1) continue;
+    let key = line.substring(0, sep).trim().replace(/^"|"$/g, '');
+    let val = line.substring(sep + 1).trim().replace(/^"|"$/g, '');
+    if (key) data[key] = val;
+  }
+  return data;
+}
+
+function pv(raw) {
+  // Parse value: handles "4 900 €", "18%", "-11 pts", "#DIV/0!", plain numbers
+  if (!raw || raw === '#DIV/0!' || raw === '#N/A' || raw === 'N/A' || raw === '—') return null;
+  let s = String(raw).trim();
+  const isPts = s.includes('pts');
+  const isPct = s.includes('%');
+  const isEur = s.includes('€');
+  s = s.replace(/[€%,\s]/g, '').replace('pts', '').replace(/\u00a0/g, '').replace(',', '.');
+  // Handle french decimal comma that might remain
+  const n = parseFloat(s);
+  if (isNaN(n)) return null;
+  if (isPct) return n / 100;
+  if (isPts) return n / 100;
+  return n;
+}
+
+function buildData(raw) {
+  const g = (k) => raw[k] || null;
+  const v = (k) => pv(raw[k]);
+
+  const canaux_list = ['Paid Search','Organic Search','Direct','Paid Social','Referral','Paid Shopping','Cross-network','Unassigned','Paid Other'];
+
+  function buildCanaux(period, varLabel) {
+    return canaux_list.map(c => ({
+      n: c,
+      sess: v(`Sessions ${c} ${period} N`),
+      sess1: v(`Sessions ${c} ${period} N-1`),
+      sv: v(`Variations Sessions ${c} ${varLabel}`),
+      tr: v(`Transactions ${c} ${period} N`),
+      tr1: v(`Transactions ${c} ${period} N-1`),
+      tv: v(`Variations Transactions ${c} ${varLabel}`),
+      tc: v(`Taux de conversion ${c} ${period} N`),
+      tc1: v(`Taux de conversion ${c} ${period} N-1`),
+      tcv: v(`Variations Taux de conversion ${c} ${varLabel}`)
+    }));
+  }
+
+  const etapes = ['session_start','view_item','add_to_cart','begin_checkout','add_shipping_info','add_payment_info','purchase'];
+  const etapeLabels = ['Session start','Vue produit','Ajout panier','Checkout','Livraison','Moyen de paiement','Achat'];
+  const tauxNames = [null, 'Vue Produit', 'Ajout Panier', 'Valider le Panier', 'Livraison', 'Moyen de Paiement', 'Success'];
+  const tauxAchatNames = [null, 'Vue Produit', 'Ajout Panier', 'Valider le Panier', null, null, 'Achat'];
+
+  function buildParcours(period, varLabel, indices) {
+    return indices.map((idx, i) => {
+      const e = etapes[idx];
+      return {
+        label: etapeLabels[idx],
+        u: v(`Utilisateurs Actifs ${e} ${period} N`),
+        u1: v(`Utilisateurs Actifs ${e} ${period} N-1`),
+        t: i > 0 ? v(`Taux de Passage ${tauxNames[idx]} ${period} N`) : null,
+        t1: i > 0 ? v(`Taux de Passage ${tauxNames[idx]} ${period} N-1`) : null,
+        tv: i > 0 ? v(`Variations Taux de Passage ${tauxNames[idx]} ${varLabel}`) : null
+      };
+    });
+  }
+
+  // Compute obj variations
+  const ca_mois = v('CA Facturé Mois N');
+  const obj_ca = v('Objectif CA Facturé Mois N');
+  const marge_mois = v('Marge Facturée Mois N');
+  const obj_marge = v('Objectif Marge Facturée Mois N');
+
+  return {
+    site: g('Site') || '',
+    debut_s7j: g('Début S7j N') || '',
+    fin_s7j: g('Fin S7j N') || '',
+    debut_mois: g('Début Mois N') || '',
+    fin_mois: g('Fin Mois N') || '',
+    biz: {
+      s7j: {
+        ca: v('CA Facturé S7j N'), ca_n1: v('CA Facturé S7j N-1'), ca_var: v('Variation CA Facturé 7 derniers jours'),
+        marge: v('Marge Facturée S7j N'), marge_n1: v('Marge Facturée S7j N-1'), marge_var: v('Variation Marge Facturée 7 derniers jours'),
+        cmd: v('Nb Commandes Facturées S7j N'), cmd_n1: v('Nb Commandes Facturées S7j N-1'), cmd_var: v('Variation Nb Commandes Facturées 7 derniers jours'),
+        panier: v('Panier Moyen S7j N'), panier_n1: v('Panier Moyen S7j N-1'), panier_var: v('Variation Panier Moyen 7 derniers jours'),
+        txmarge: v('Taux de Marge S7j N'), txmarge_n1: v('Taux de Marge S7j N-1'), txmarge_var_pts: v('Variation Taux de Marge 7 derniers jours'),
+        obj_ca: null, obj_ca_var: null, obj_marge: null, obj_marge_var: null
+      },
+      mois: {
+        ca: ca_mois, ca_n1: v('CA Facturé Mois N-1'), ca_var: v('Variation CA Facturé Mois en cours'),
+        marge: marge_mois, marge_n1: v('Marge Facturée Mois N-1'), marge_var: v('Variation Marge Facturée Mois en cours'),
+        cmd: v('Nb Commandes Facturées Mois N'), cmd_n1: v('Nb Commandes Facturées Mois N-1'), cmd_var: v('Variation Nb Commandes Facturées Mois en cours'),
+        panier: v('Panier Moyen Mois N'), panier_n1: v('Panier Moyen Mois N-1'), panier_var: v('Variation Panier Moyen Mois en cours'),
+        txmarge: v('Taux de Marge Mois N'), txmarge_n1: v('Taux de Marge Mois N-1'), txmarge_var_pts: v('Variation Taux de Marge Mois en cours'),
+        obj_ca: obj_ca, obj_ca_var: (ca_mois && obj_ca) ? (ca_mois - obj_ca) / obj_ca : null,
+        obj_marge: obj_marge, obj_marge_var: (marge_mois && obj_marge) ? (marge_mois - obj_marge) / obj_marge : null
+      }
+    },
+    kpis: {
+      s7j: {
+        sessions: v('Sessions S7j N'), sessions_n1: v('Sessions S7j N-1'), sessions_var: v('Variation Sessions 7 derniers jours'),
+        trans: v('Transactions S7j N'), trans_n1: v('Transactions S7j N-1'), trans_var: v('Variation Transactions 7 derniers jours'),
+        txconv: v('Taux de conversion S7j N'), txconv_n1: v('Taux de conversion S7j N-1'), txconv_var_pct: v('Variation Taux de conversion 7 derniers jours')
+      },
+      mois: {
+        sessions: v('Sessions Mois N'), sessions_n1: v('Sessions Mois N-1'), sessions_var: v('Variation Sessions Mois en cours'),
+        trans: v('Transactions Mois N'), trans_n1: v('Transactions Mois N-1'), trans_var: v('Variation Transactions Mois en cours'),
+        txconv: v('Taux de conversion Mois N'), txconv_n1: v('Taux de conversion Mois N-1'), txconv_var_pct: v('Variation Taux de conversion Mois en cours')
+      }
+    },
+    canaux: {
+      s7j: buildCanaux('S7j', '7 derniers jours'),
+      mois: buildCanaux('Mois', 'Mois en cours')
+    },
+    parcours: {
+      achat: {
+        s7j: buildParcours('S7j', '7 derniers jours', [0,1,2,3,6]),
+        mois: buildParcours('Mois', 'Mois en cours', [0,1,2,3,6])
+      },
+      checkout: {
+        s7j: buildParcours('S7j', '7 derniers jours', [3,4,5,6]),
+        mois: buildParcours('Mois', 'Mois en cours', [3,4,5,6])
+      }
+    }
+  };
+}
+
+// =====================================================
+// DISPLAY UTILITIES
+// =====================================================
+function fmt(n, t) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  if (t === 'eur') return new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
+  if (t === 'pct') return (n * 100).toFixed(1).replace('.', ',') + ' %';
+  if (t === 'pts') return (n > 0 ? '+' : '') + (n * 100).toFixed(0) + ' pts';
+  if (t === 'var') return (n > 0 ? '+' : '') + (n * 100).toFixed(0) + ' %';
+  if (t === 'int') return new Intl.NumberFormat('fr-FR').format(Math.round(n));
+  return String(n);
+}
+
+function bdg(v, t) {
+  if (v === null || v === undefined || isNaN(v)) return '<span class="badge na">—</span>';
+  const c = v > 0.005 ? 'up' : v < -0.005 ? 'down' : 'flat';
+  return `<span class="badge ${c}">${t === 'pts' ? fmt(v,'pts') : fmt(v,'var')}</span>`;
+}
+
+function cls(v) {
+  if (v === null || v === undefined || isNaN(v)) return 'neutral';
+  return v > 0.005 ? 'positive' : v < -0.005 ? 'negative' : 'neutral';
+}
+
+function card(label, val, vf, comps) {
+  const c = cls(comps[0]?.v);
+  const ch = comps.map(x => `<div class="kpi-comp"><span class="kpi-comp-label">${x.l}</span>${bdg(x.v, x.t||'var')}</div>`).join('');
+  return `<div class="kpi-card ${c}"><div class="accent-line"></div><div class="kpi-label">${label}</div><div class="kpi-value">${fmt(val, vf)}</div><div class="kpi-comparisons">${ch}</div></div>`;
+}
+
+// =====================================================
+// RENDER
+// =====================================================
+let D = null;
+
+function renderAll() {
+  if (!D) return;
+  document.getElementById('siteName').textContent = D.site;
+  document.getElementById('dateBadge').textContent = `${D.debut_s7j} → ${D.fin_s7j}`;
+  document.getElementById('initialMsg').style.display = 'none';
+  document.querySelectorAll('.tab-panel').forEach(p => { p.style.display = ''; });
+  document.querySelector('.tab.active').click();
+
+  renderSynthese();
+  renderCanaux();
+  renderFunnel('achat', "Entonnoir d'achat");
+  renderFunnel('checkout', "Entonnoir checkout");
+}
+
+function renderSynthese() {
+  ['s7j', 'mois'].forEach(p => {
+    const b = D.biz[p], k = D.kpis[p];
+    const ho = b.obj_ca !== null;
+    let biz = '';
+    biz += card('CA Facturé', b.ca, 'eur', [{l:'vs N-1',v:b.ca_var}, ...(ho?[{l:'vs Objectif',v:b.obj_ca_var}]:[])]);
+    biz += card('Marge Facturée', b.marge, 'eur', [{l:'vs N-1',v:b.marge_var}, ...(ho?[{l:'vs Objectif',v:b.obj_marge_var}]:[])]);
+    biz += card('Taux de Marge', b.txmarge, 'pct', [{l:'vs N-1',v:b.txmarge_var_pts,t:'pts'}]);
+    biz += card('Panier Moyen', b.panier, 'eur', [{l:'vs N-1',v:b.panier_var}]);
+    biz += card('Commandes', b.cmd, 'int', [{l:'vs N-1',v:b.cmd_var}]);
+    document.getElementById(`biz-${p}`).innerHTML = biz;
+
+    let dig = '';
+    dig += card('Sessions', k.sessions, 'int', [{l:'vs N-1',v:k.sessions_var}]);
+    dig += card('Transactions', k.trans, 'int', [{l:'vs N-1',v:k.trans_var}]);
+    dig += card('Taux de Conversion', k.txconv, 'pct', [{l:'vs N-1',v:k.txconv_var_pct}]);
+    document.getElementById(`dig-${p}`).innerHTML = dig;
+  });
+}
+
+function renderCanaux() {
+  ['s7j', 'mois'].forEach(p => {
+    const rows = D.canaux[p].map(c => `<tr>
+      <td><span class="canal-name">${c.n}</span></td>
+      <td class="r">${fmt(c.sess,'int')}</td><td class="r" style="color:var(--text-muted)">${fmt(c.sess1,'int')}</td><td class="r">${bdg(c.sv)}</td>
+      <td class="r">${fmt(c.tr,'int')}</td><td class="r" style="color:var(--text-muted)">${fmt(c.tr1,'int')}</td><td class="r">${bdg(c.tv)}</td>
+      <td class="r">${fmt(c.tc,'pct')}</td><td class="r" style="color:var(--text-muted)">${fmt(c.tc1,'pct')}</td><td class="r">${bdg(c.tcv)}</td>
+    </tr>`).join('');
+    document.getElementById(`canaux-${p}`).innerHTML = `<div class="table-container"><div class="table-header">Performance par canal — ${p==='s7j'?'7 derniers jours':'Mois en cours'}</div>
+      <table><thead><tr><th>Canal</th><th class="r">Sess. N</th><th class="r">Sess. N-1</th><th class="r">Var.</th><th class="r">Trans. N</th><th class="r">Trans. N-1</th><th class="r">Var.</th><th class="r">Tx Conv N</th><th class="r">Tx Conv N-1</th><th class="r">Var.</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  });
+}
+
+function renderFunnel(type, title) {
+  ['s7j', 'mois'].forEach(p => {
+    const steps = D.parcours[type][p];
+    const mx = Math.max(...steps.map(s => Math.max(s.u || 0, s.u1 || 0)));
+    let html = '';
+    steps.forEach((s, i) => {
+      const wN = mx > 0 ? ((s.u||0) / mx * 100) : 0;
+      const wN1 = mx > 0 ? ((s.u1||0) / mx * 100) : 0;
+      html += `<div class="funnel-step"><div class="funnel-step-label">${s.label}</div>
+        <div class="funnel-bar-wrap"><div class="funnel-bar-ghost" style="width:${wN1}%"></div><div class="funnel-bar current" style="width:${wN}%"></div></div>
+        <div class="funnel-step-stats"><span>${fmt(s.u,'int')}</span><span class="muted">${fmt(s.u1,'int')}</span>
+        ${i > 0 ? `<span class="muted">${fmt(s.t,'pct')}</span>${bdg(s.tv,'pts')}` : '<span></span>'}</div></div>`;
+      if (i < steps.length - 1 && steps[i+1].t !== null) {
+        html += `<div class="funnel-arrow">↓ ${fmt(steps[i+1].t,'pct')}</div>`;
+      }
+    });
+    document.getElementById(`funnel-${type}-${p}`).innerHTML = `<div class="funnel-container"><div class="funnel-title">${title} — ${p==='s7j'?'7 derniers jours':'Mois en cours'}</div>
+      <div class="funnel-legend"><span><span class="legend-dot" style="background:var(--accent);opacity:0.75"></span> Année N</span><span><span class="legend-dot" style="border:1.5px dashed var(--text-muted);background:transparent"></span> Année N-1</span></div>${html}</div>`;
+  });
+}
+
+// =====================================================
+// SITE LOADING
+// =====================================================
+async function loadSite(name) {
+  if (!name) return;
+  const gid = SITES[name];
+  if (!gid && gid !== '0') { console.error('GID not found for', name); return; }
+
+  // Show loading
+  document.getElementById('initialMsg').innerHTML = '<div class="spinner"></div><span>Chargement des données…</span>';
+  document.getElementById('initialMsg').style.display = 'flex';
+  document.querySelectorAll('.tab-panel').forEach(p => { p.style.display = 'none'; });
+
+  try {
+    const resp = await fetch(csvUrl(gid));
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const text = await resp.text();
+    const raw = parseCSV(text);
+    D = buildData(raw);
+    renderAll();
+  } catch (err) {
+    document.getElementById('initialMsg').innerHTML = `<div class="error-msg">Erreur de chargement : ${err.message}. Vérifie que le Google Sheet est bien publié sur le web (Fichier → Partager → Publier sur le web).</div>`;
+    console.error(err);
+  }
+}
+
+// =====================================================
+// TABS & TOGGLE
+// =====================================================
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => { if(p.style.display !== 'none') p.classList.remove('active'); });
+    tab.classList.add('active');
+    const panel = document.getElementById('tab-' + tab.dataset.tab);
+    if (panel) { panel.style.display = 'block'; panel.classList.add('active'); }
+    document.querySelectorAll('.tab-panel:not(.active)').forEach(p => { if (D) p.style.display = ''; p.classList.remove('active'); });
+    // Fix: only show active
+    document.querySelectorAll('.tab-panel').forEach(p => {
+      p.classList.contains('active') ? p.style.display = 'block' : p.style.display = 'none';
+    });
+  });
+});
+
+function toggle(btn, section) {
+  btn.parentElement.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const p = btn.dataset.period;
+  const s7 = document.getElementById(`${section}-s7j`);
+  const mo = document.getElementById(`${section}-mois`);
+  if (s7) s7.style.display = p === 's7j' ? 'block' : 'none';
+  if (mo) mo.style.display = p === 'mois' ? 'block' : 'none';
+}
+
+// =====================================================
+// INIT — populate site selector
+// =====================================================
+const sel = document.getElementById('siteSelect');
+Object.keys(SITES).forEach(name => {
+  const opt = document.createElement('option');
+  opt.value = name;
+  opt.textContent = name;
+  sel.appendChild(opt);
+});
+
+// Auto-load first site if only one
+if (Object.keys(SITES).length === 1) {
+  const firstName = Object.keys(SITES)[0];
+  sel.value = firstName;
+  loadSite(firstName);
+}
+</script>
+</body>
+</html>
